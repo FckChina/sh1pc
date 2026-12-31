@@ -3885,7 +3885,12 @@ void Pc_StoryMod_Shutdown(void) {
     s_ModWeaponCount = 0;
     s_ModSoundCount = 0;
     s_HasSpawnOverride = 0;
+    s_WeatherApplied = -1;
     StoryMod_ClearAllBoneOvr();
+    {
+        extern void Pc_PlayAs_SetPartVisible(const char* partName, int visible);
+        Pc_PlayAs_SetPartVisible("10RGUN", 1);
+    }
 }
 
 const char* Pc_StoryMod_ActiveId(void) {
