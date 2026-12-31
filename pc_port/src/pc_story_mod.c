@@ -3022,10 +3022,9 @@ void Pc_StoryMod_DrawWorldObjects(GsOT* ot, s32 arg1) {
         memset(&fname, ' ', sizeof(fname));
         for (k = 0; k < 8 && modelName[k] != '\0'; k++) fname.str[k] = modelName[k];
 
-        if (isPickup) {
-            if (g_WorldGfxWork.itemLmHdr.isLoaded)
-                mh = LmHeader_ModelHeaderSearch(&fname, &g_WorldGfxWork.itemLmHdr);
-        } else {
+        if (isPickup && g_WorldGfxWork.itemLmHdr.isLoaded)
+            mh = LmHeader_ModelHeaderSearch(&fname, &g_WorldGfxWork.itemLmHdr);
+        if (mh == NULL) {
             if (g_Map.globalLm.lmHdr != NULL && g_Map.globalLm.lmHdr->isLoaded)
                 mh = LmHeader_ModelHeaderSearch(&fname, g_Map.globalLm.lmHdr);
             if (mh == NULL) {
