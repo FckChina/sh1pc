@@ -1384,6 +1384,23 @@ void EditorApp::buildMenus() {
     QMenuBar* mb = win->menuBar();
     QMenu* fileMenu = mb->addMenu("&File");
     fileMenu->addAction("Save", QKeySequence("Ctrl+S"), win, [this] { SaveModObjects(st); refreshAll(); });
+    fileMenu->addAction("Open Mod Folder...", QKeySequence("Ctrl+O"), win, [this] {
+        QString startDir = QCoreApplication::applicationDirPath() + "/mods";
+        QString dir = QFileDialog::getExistingDirectory(win, "Open Mod Folder", startDir);
+        if (dir.isEmpty()) return;
+        QFileInfo fi(dir);
+        QString modName = fi.fileName();
+        QString dstDir = QCoreApplication::applicationDirPath() + "/mods/" + modName;
+        if (QDir(dir).canonicalPath() != QDir(dstDir).canonicalPath() && !QDir(dstDir).exists()) {
+            std::error_code ec;
+            fs::create_directories(dstDir.toStdString(), ec);
+            fs::copy(dir.toStdString(), dstDir.toStdString(), fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+        }
+        st.currentMod = modName.toStdString();
+        LoadModObjects(st);
+        std::snprintf(st.statusMsg, sizeof(st.statusMsg), "Opened mod: %s", st.currentMod.c_str());
+        refreshAll();
+    });
     fileMenu->addAction("Load Full Map", win, [this] {
         withGL([&] { LoadFullMap(st, GetMapIpdPrefix(st.currentMap)); });
         refreshAll();
