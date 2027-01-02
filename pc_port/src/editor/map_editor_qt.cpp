@@ -86,6 +86,7 @@ class ViewportWidget : public QOpenGLWidget {
 public:
     EditorState* st = nullptr;
     EditorApp* app = nullptr;
+    std::string pendingEventPreset;
     QSet<int> heldKeys;
     bool rightDown = false;
     QPointF lastMouse;
@@ -372,9 +373,52 @@ protected:
                         std::snprintf(st->statusMsg, sizeof(st->statusMsg), "%s: click the opposite corner",
                                       st->tool == ToolKind::ColFloor ? "Collision floor" : "Collision wall");
                     }
+                    if (app) App_RefreshAll(app);
+                    return;
                 }
-                if (app) App_RefreshAll(app);
-                return;
+            } else if (st->tool == ToolKind::Event) {
+                float gp[3];
+                if (MouseToGround(*st, mx, my, winW, winH, gp)) {
+                    PushUndo(*st);
+                    EditorObject o;
+                    const std::string& preset = pendingEventPreset;
+                    const char* base = preset.empty() ? "event" : preset.c_str();
+                    int nextNum = 1;
+                    for (bool clash = true; clash; ++nextNum) {
+                        std::string cand = std::string(base) + "_" + std::to_string(nextNum);
+                        clash = false;
+                        for (const auto& existing : st->objects) {
+                            if (existing.id == cand) { clash = true; break; }
+                        }
+                        if (!clash) { o.id = cand; break; }
+                    }
+                    o.kind = "event";
+                    o.pos[0] = gp[0]; o.pos[1] = 0.0f; o.pos[2] = gp[2];
+                    o.scale[0] = 1.0f; o.scale[1] = 1.0f; o.scale[2] = 1.0f;
+                    o.roomIdx = (st->activeRoomFilter >= 0) ? st->activeRoomFilter : 0;
+                    if (preset == "door_jammed") {
+                        o.activation = "action";
+                        o.text = "It's jammed. The door won't open.";
+                    } else if (preset == "door_locked") {
+                        o.activation = "action";
+                        o.text = "The door is locked.";
+                    } else if (preset == "save_pad") {
+                        o.activation = "action";
+                        o.text = "Save your progress?";
+                    } else if (preset == "message") {
+                        o.activation = "action";
+                        o.text = "Nothing unusual here.";
+                    }
+                    st->objects.push_back(o);
+                    st->selectedIdx = (int)st->objects.size() - 1;
+                    st->multiSelected.clear();
+                    st->unsaved = true;
+                    st->tool = ToolKind::None;
+                    pendingEventPreset.clear();
+                    std::snprintf(st->statusMsg, sizeof(st->statusMsg), "Placed %s", o.id.c_str());
+                    if (app) App_RefreshAll(app);
+                    return;
+                }
             }
             int axis = PickGizmoAxis(*st, mx, my, winW, winH);
             if (axis >= 0 && st->selectedWorldIdx >= 0 && st->selectedWorldIdx < (int)st->worldInstances.size()) {
@@ -1198,6 +1242,7 @@ struct EditorApp {
             const char* hint = "Select: click an object; drag on empty space for a rectangle";
             if (st.tool == ToolKind::ColFloor) hint = "Collision floor: click two opposite corners (Esc cancels)";
             else if (st.tool == ToolKind::ColWall) hint = "Collision wall: click two opposite corners (Esc cancels)";
+            else if (st.tool == ToolKind::Event) hint = "Place Event: click in viewport to place (Esc cancels)";
             else if (st.gizmo == GizmoMode::Move) hint = "Move: drag an arrow; Shift+click adds; Ctrl+Z undo";
             else if (st.gizmo == GizmoMode::Rotate) hint = "Rotate: drag a ring";
             else if (st.gizmo == GizmoMode::Scale) hint = "Scale: drag a knob";
@@ -1513,7 +1558,21 @@ void EditorApp::buildMenus() {
     createMenu->addAction("Collision Floor", win, [this] { placeAtCamera("floor", 4, 0.2f, 4); });
     createMenu->addAction("Collision Wall", win, [this] { placeAtCamera("wall", 4, 2, 0.2f); });
     createMenu->addAction("Camera Zone", win, [this] { placeAtCamera("camera", 1, 1, 1); });
-    createMenu->addAction("Event / Trigger", win, [this] { placeAtCamera("event", 1, 1, 1); });
+    {
+        QMenu* evMenu = createMenu->addMenu("Event / Trigger");
+        auto startPlaceEvent = [this](const char* preset, const char* label) {
+            st.tool = ToolKind::Event;
+            if (viewport) viewport->pendingEventPreset = preset;
+            std::snprintf(st.statusMsg, sizeof(st.statusMsg), "Place %s: click in viewport (Esc cancels)", label);
+            refreshAll();
+        };
+        evMenu->addAction("Custom Trigger", win, [startPlaceEvent] { startPlaceEvent("custom", "Custom Trigger"); });
+        evMenu->addSeparator();
+        evMenu->addAction("Door Jammed", win, [startPlaceEvent] { startPlaceEvent("door_jammed", "Door Jammed"); });
+        evMenu->addAction("Door Locked", win, [startPlaceEvent] { startPlaceEvent("door_locked", "Door Locked"); });
+        evMenu->addAction("Save Pad", win, [startPlaceEvent] { startPlaceEvent("save_pad", "Save Pad"); });
+        evMenu->addAction("Message / Inspect", win, [startPlaceEvent] { startPlaceEvent("message", "Message / Inspect"); });
+    }
     createMenu->addAction("Spawn (Chara)", win, [this] { placeAtCamera("spawn", 0.8f, 1.8f, 0.8f); });
     createMenu->addAction("Pickup (Item)", win, [this] { placeAtCamera("pickup", 1, 1, 1); });
     createMenu->addAction("Door", win, [this] { placeAtCamera("door", 1, 2.2f, 0.2f); });
@@ -2887,6 +2946,37 @@ void EditorApp::buildEventInspector(QFormLayout* form, int idx) {
             st.camPos[0] = e.x; st.camPos[1] = 5.0f; st.camPos[2] = e.z + 7.0f;
             st.camPitch = -0.45f; st.camYaw = 0.0f;
             if (viewport) viewport->update();
+        });
+        addBtn(2, 1, "Clone to Mod", [this, idx] {
+            if (idx >= (int)st.mapEvents.size()) return;
+            const auto& e = st.mapEvents[idx];
+            PushUndo(st);
+            EditorObject o;
+            std::string base = e.handler.empty() ? "cloned_event" : e.handler;
+            int nextNum = 1;
+            for (bool clash = true; clash; ++nextNum) {
+                std::string cand = base + "_" + std::to_string(nextNum);
+                clash = false;
+                for (const auto& existing : st.objects) {
+                    if (existing.id == cand) { clash = true; break; }
+                }
+                if (!clash) { o.id = cand; break; }
+            }
+            o.kind = "event";
+            o.pos[0] = e.x; o.pos[1] = 0.0f; o.pos[2] = e.z;
+            o.scale[0] = 1.0f; o.scale[1] = 1.0f; o.scale[2] = 1.0f;
+            o.roomIdx = (st.activeRoomFilter >= 0) ? st.activeRoomFilter : 0;
+            o.activation = "action";
+            o.flag = e.flag;
+            o.text = e.handler;
+            o.targetMap = e.targetMap;
+            o.targetPoint = e.poi;
+            st.objects.push_back(o);
+            st.selectedIdx = (int)st.objects.size() - 1;
+            st.multiSelected.clear();
+            st.unsaved = true;
+            std::snprintf(st.statusMsg, sizeof(st.statusMsg), "Cloned %s to mod", o.id.c_str());
+            refreshAll();
         });
         form->addRow(row);
         auto* whereLbl = new QLabel(QString("<b>Where it is written</b><br>src/maps/%1/%1_events_data.c").arg(QString::fromStdString(st.currentMap)));
