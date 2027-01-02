@@ -402,12 +402,40 @@ protected:
                     } else if (preset == "door_locked") {
                         o.activation = "action";
                         o.text = "The door is locked.";
+                    } else if (preset == "door_unlocked") {
+                        o.activation = "action";
+                        o.text = "Unlocked.";
+                    } else if (preset == "elevator") {
+                        o.activation = "action";
+                        o.text = "Press the elevator button?";
+                    } else if (preset == "stairs" || preset == "gate") {
+                        o.activation = "action";
                     } else if (preset == "save_pad") {
                         o.activation = "action";
                         o.text = "Save your progress?";
+                    } else if (preset == "map_pickup") {
+                        o.activation = "action";
+                        o.text = "Picked up the map.";
+                    } else if (preset == "item_pickup") {
+                        o.activation = "action";
+                        o.text = "Picked up an item.";
                     } else if (preset == "message") {
                         o.activation = "action";
                         o.text = "Nothing unusual here.";
+                    } else if (preset == "note_memo") {
+                        o.activation = "action";
+                        o.text = "There's a memo written here.";
+                    } else if (preset == "picture_sign") {
+                        o.activation = "action";
+                        o.text = "It's a picture on the wall.";
+                    } else if (preset == "cutscene" || preset == "boss_event" || preset == "npc_event") {
+                        o.activation = "enter";
+                        o.once = true;
+                    } else if (preset == "sfx_trigger" || preset == "music_ambience" || preset == "alarm_bell") {
+                        o.activation = "enter";
+                    } else if (preset == "switch_lever" || preset == "puzzle_trigger") {
+                        o.activation = "action";
+                        o.text = "Use the switch?";
                     }
                     st->objects.push_back(o);
                     st->selectedIdx = (int)st->objects.size() - 1;
@@ -1568,10 +1596,38 @@ void EditorApp::buildMenus() {
         };
         evMenu->addAction("Custom Trigger", win, [startPlaceEvent] { startPlaceEvent("custom", "Custom Trigger"); });
         evMenu->addSeparator();
-        evMenu->addAction("Door Jammed", win, [startPlaceEvent] { startPlaceEvent("door_jammed", "Door Jammed"); });
-        evMenu->addAction("Door Locked", win, [startPlaceEvent] { startPlaceEvent("door_locked", "Door Locked"); });
-        evMenu->addAction("Save Pad", win, [startPlaceEvent] { startPlaceEvent("save_pad", "Save Pad"); });
-        evMenu->addAction("Message / Inspect", win, [startPlaceEvent] { startPlaceEvent("message", "Message / Inspect"); });
+
+        QMenu* doorsMenu = evMenu->addMenu("Doors && Warps");
+        doorsMenu->addAction("Door Jammed", win, [startPlaceEvent] { startPlaceEvent("door_jammed", "Door Jammed"); });
+        doorsMenu->addAction("Door Locked", win, [startPlaceEvent] { startPlaceEvent("door_locked", "Door Locked"); });
+        doorsMenu->addAction("Door Unlocked", win, [startPlaceEvent] { startPlaceEvent("door_unlocked", "Door Unlocked"); });
+        doorsMenu->addAction("Elevator", win, [startPlaceEvent] { startPlaceEvent("elevator", "Elevator"); });
+        doorsMenu->addAction("Stairs / Ladder", win, [startPlaceEvent] { startPlaceEvent("stairs", "Stairs / Ladder"); });
+        doorsMenu->addAction("Gate / Fence", win, [startPlaceEvent] { startPlaceEvent("gate", "Gate / Fence"); });
+
+        QMenu* itemsMenu = evMenu->addMenu("Items && Save");
+        itemsMenu->addAction("Save Pad", win, [startPlaceEvent] { startPlaceEvent("save_pad", "Save Pad"); });
+        itemsMenu->addAction("Map Pickup", win, [startPlaceEvent] { startPlaceEvent("map_pickup", "Map Pickup"); });
+        itemsMenu->addAction("Item / Key Pickup", win, [startPlaceEvent] { startPlaceEvent("item_pickup", "Item / Key Pickup"); });
+
+        QMenu* inspectMenu = evMenu->addMenu("Inspect && Notes");
+        inspectMenu->addAction("Message / Inspect", win, [startPlaceEvent] { startPlaceEvent("message", "Message / Inspect"); });
+        inspectMenu->addAction("Note / Memo", win, [startPlaceEvent] { startPlaceEvent("note_memo", "Note / Memo"); });
+        inspectMenu->addAction("Picture / Sign", win, [startPlaceEvent] { startPlaceEvent("picture_sign", "Picture / Sign"); });
+
+        QMenu* storyMenu = evMenu->addMenu("Cutscenes && Story");
+        storyMenu->addAction("Cutscene / Dialogue", win, [startPlaceEvent] { startPlaceEvent("cutscene", "Cutscene / Dialogue"); });
+        storyMenu->addAction("Boss / Encounter", win, [startPlaceEvent] { startPlaceEvent("boss_event", "Boss / Encounter"); });
+        storyMenu->addAction("NPC Event", win, [startPlaceEvent] { startPlaceEvent("npc_event", "NPC Event"); });
+
+        QMenu* soundMenu = evMenu->addMenu("Sound && Atmosphere");
+        soundMenu->addAction("SFX / Sound Trigger", win, [startPlaceEvent] { startPlaceEvent("sfx_trigger", "SFX Trigger"); });
+        soundMenu->addAction("Music / Ambience", win, [startPlaceEvent] { startPlaceEvent("music_ambience", "Music / Ambience"); });
+        soundMenu->addAction("Alarm / Bell", win, [startPlaceEvent] { startPlaceEvent("alarm_bell", "Alarm / Bell"); });
+
+        QMenu* miscMenu = evMenu->addMenu("Misc && Puzzles");
+        miscMenu->addAction("Switch / Lever", win, [startPlaceEvent] { startPlaceEvent("switch_lever", "Switch / Lever"); });
+        miscMenu->addAction("Puzzle Trigger", win, [startPlaceEvent] { startPlaceEvent("puzzle_trigger", "Puzzle Trigger"); });
     }
     createMenu->addAction("Spawn (Chara)", win, [this] { placeAtCamera("spawn", 0.8f, 1.8f, 0.8f); });
     createMenu->addAction("Pickup (Item)", win, [this] { placeAtCamera("pickup", 1, 1, 1); });
