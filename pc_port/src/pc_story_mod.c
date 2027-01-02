@@ -741,7 +741,8 @@ static int StoryMod_AddMessageEx(const char* text, int isChoice) {
     StoryMod_FormatMessageEx(text, formatted, sizeof(formatted), isChoice);
     /* Deduplicate repeated Lua messages so the pool never leaks slots. */
     for (i = 0; i < s_ModMsgCount; ++i) {
-        if (s_ModMsgs[i] != NULL && strcmp(s_ModMsgs[i], formatted) == 0) return i;
+        uintptr_t p = (uintptr_t)s_ModMsgs[i];
+        if (p > 0x10000 && p != (uintptr_t)-1 && strcmp(s_ModMsgs[i], formatted) == 0) return i;
     }
     if (idx < 0 || idx >= STORYMOD_MAX_MSGS) return -1;
     memcpy(s_ModMsgPool[idx], formatted, sizeof(formatted));
