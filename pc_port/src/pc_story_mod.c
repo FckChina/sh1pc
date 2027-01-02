@@ -2834,6 +2834,11 @@ static void StoryMod_FireObject(StoryObject* o) {
             Pc_ConsoleExec(cmd);
         }
     }
+    if (strcmp(o->kind, "event") == 0) {
+        if (strncmp(o->id, "door_jammed", 11) == 0 || strncmp(o->id, "door_locked", 11) == 0) {
+            Sd_PlaySfx(Sfx_DoorLocked, 0, 0);
+        }
+    }
     if (o->msgIdx >= 0) StoryMod_ShowMessage(o->msgIdx);
 #ifdef SH_LUA
     if (s_StoryL) {
