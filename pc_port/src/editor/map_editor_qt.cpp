@@ -345,7 +345,16 @@ protected:
                         PushUndo(*st);
                         EditorObject o;
                         bool isFloor = (st->tool == ToolKind::ColFloor);
-                        o.id = std::string(isFloor ? "floor_" : "wall_") + std::to_string(st->objects.size() + 1);
+                        const char* prefix = isFloor ? "floor_" : "wall_";
+                        int nextNum = 1;
+                        for (bool clash = true; clash; ++nextNum) {
+                            std::string cand = std::string(prefix) + std::to_string(nextNum);
+                            clash = false;
+                            for (const auto& existing : st->objects) {
+                                if (existing.id == cand) { clash = true; break; }
+                            }
+                            if (!clash) { o.id = cand; break; }
+                        }
                         o.kind = isFloor ? "floor" : "wall";
                         o.pos[0] = (p0[0] + p1[0]) * 0.5f;
                         o.pos[1] = isFloor ? -0.1f : 0.0f;
@@ -730,7 +739,9 @@ protected:
                     any = true;
                 };
                 if (st->selectedIdx >= 0) mirrorOne(st->selectedIdx);
-                for (int idx : st->multiSelected) mirrorOne(idx);
+                for (int idx : st->multiSelected) {
+                    if (idx != st->selectedIdx) mirrorOne(idx);
+                }
                 if (!any) st->undoStack.pop_back();
                 else st->unsaved = true;
                 if (app) App_RefreshAll(app);
@@ -774,6 +785,12 @@ protected:
     void keyReleaseEvent(QKeyEvent* e) override {
         if (!e->isAutoRepeat()) heldKeys.remove(e->key());
         QOpenGLWidget::keyReleaseEvent(e);
+    }
+
+    void focusOutEvent(QFocusEvent* e) override {
+        heldKeys.clear();
+        rightDown = false;
+        QOpenGLWidget::focusOutEvent(e);
     }
 };
 

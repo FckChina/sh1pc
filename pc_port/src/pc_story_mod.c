@@ -1328,7 +1328,7 @@ static int l_sh_get_object(lua_State* L) {
 static int l_sh_show_text(lua_State* L) {
     const char* text = luaL_checkstring(L, 1);
     int idx = StoryMod_AddMessageEx(text, 0);
-    if (idx >= 0) StoryMod_ShowMessage(idx);
+    if (idx >= 0 && !StoryMod_ShowMessage(idx)) idx = -1;
     lua_pushinteger(L, idx);
     return 1;
 }
@@ -1336,7 +1336,7 @@ static int l_sh_show_text(lua_State* L) {
 static int l_sh_ask_text(lua_State* L) {
     const char* text = luaL_checkstring(L, 1);
     int idx = StoryMod_AddMessageEx(text, 1);
-    if (idx >= 0) StoryMod_ShowMessage(idx);
+    if (idx >= 0 && !StoryMod_ShowMessage(idx)) idx = -1;
     lua_pushinteger(L, idx);
     return 1;
 }
