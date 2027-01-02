@@ -1634,38 +1634,6 @@ void EditorApp::buildMenus() {
         QMenu* miscMenu = evMenu->addMenu("Misc && Puzzles");
         miscMenu->addAction("Switch / Lever", win, [startPlaceEvent] { startPlaceEvent("switch_lever", "Switch / Lever"); });
         miscMenu->addAction("Puzzle Trigger", win, [startPlaceEvent] { startPlaceEvent("puzzle_trigger", "Puzzle Trigger"); });
-
-        doorsMenu->addSeparator();
-        itemsMenu->addSeparator();
-        inspectMenu->addSeparator();
-        storyMenu->addSeparator();
-        soundMenu->addSeparator();
-        miscMenu->addSeparator();
-
-        auto hasAny = [](const std::string& s, std::initializer_list<const char*> keys) {
-            for (const char* k : keys) {
-                if (s.find(k) != std::string::npos) return true;
-            }
-            return false;
-        };
-        for (const std::string& evName : GetAllOfficialEventNames()) {
-            QMenu* target = miscMenu;
-            if (hasAny(evName, {"Door", "Gate", "Elevator", "Stairs", "Ladder", "Warp", "Exit", "Lock", "Unlock", "Jammed"})) {
-                target = doorsMenu;
-            } else if (hasAny(evName, {"Item", "Pickup", "Save", "Map", "Key", "Take", "Give", "Ammo", "Health", "Weapon", "Crest", "Plate", "Stone", "Medallion", "Ring", "Flauros", "Bottle", "Gasoline", "Lighter", "Hammer", "Screwdriver", "Pliers", "Wire"})) {
-                target = itemsMenu;
-            } else if (hasAny(evName, {"Inspect", "Note", "Memo", "Message", "Sign", "Book", "Picture", "Photo", "Poster", "Board", "Read", "Diary", "Newspaper", "Letter", "Poem", "Blood", "Body", "Corpse", "DeadEnd"})) {
-                target = inspectMenu;
-            } else if (hasAny(evName, {"Cutscene", "Boss", "Cybil", "Dahlia", "Lisa", "Kaufmann", "Cheryl", "Alessa", "Harry", "Ending", "Dream", "Intro", "Opening", "SplitHead", "Twinfeeler", "Floatstinger", "Incubus", "Incubator", "Larval"})) {
-                target = storyMenu;
-            } else if (hasAny(evName, {"Sfx", "Sound", "Music", "Alarm", "Bell", "Phone", "Radio", "Siren", "Clock", "Chime", "Cry", "Footsteps", "Noise"})) {
-                target = soundMenu;
-            }
-            QString qName = QString::fromStdString(evName);
-            target->addAction(qName, win, [startPlaceEvent, evName] {
-                startPlaceEvent(evName.c_str(), evName.c_str());
-            });
-        }
     }
     createMenu->addAction("Spawn (Chara)", win, [this] { placeAtCamera("spawn", 0.8f, 1.8f, 0.8f); });
     createMenu->addAction("Pickup (Item)", win, [this] { placeAtCamera("pickup", 1, 1, 1); });
