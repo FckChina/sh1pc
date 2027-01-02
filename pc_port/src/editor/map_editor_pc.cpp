@@ -2195,9 +2195,8 @@ FILE* OpenMapSourceHeader(const std::string& mapName, const char* fileName) {
 
 // Readable g_MapEventFuncs[eventParam] names from silent-hill-pc-keklick
 // gamedata/maps/<map>/handlers.json, keyed by map and table index.
-const char* KekHandlerName(const std::string& map, int idx) {
-    struct Entry { const char* map; int idx; const char* name; };
-    static const Entry kNames[] = {
+struct KekEventEntry { const char* map; int idx; const char* name; };
+static const KekEventEntry kKekEventNames[] = {
         { "map0_s00", 0, "MapEvent_PlayEventSfx" },
         { "map0_s00", 2, "MapEvent_CutsceneOpening" },
         { "map0_s00", 3, "MapEvent_CutsceneCherylFootsteps0" },
@@ -2655,11 +2654,24 @@ const char* KekHandlerName(const std::string& map, int idx) {
         { "map7_s03", 6, "Cutscene_EndingBadPlusCybil" },
         { "map7_s03", 7, "Cutscene_EndingStaffRoll" },
         { "map7_s03", 8, "Cutscene_EndingClear" },
-    };
-    for (const auto& e : kNames) {
+};
+
+const char* KekHandlerName(const std::string& map, int idx) {
+    for (const auto& e : kKekEventNames) {
         if (e.idx == idx && map == e.map) return e.name;
     }
     return nullptr;
+}
+
+std::vector<std::string> GetAllOfficialEventNames() {
+    std::vector<std::string> out;
+    for (const auto& e : kKekEventNames) {
+        if (!e.name || !*e.name) continue;
+        std::string s = e.name;
+        if (std::find(out.begin(), out.end(), s) == out.end()) out.push_back(s);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
 }
 
 void LoadMapSpawnsAndPoints(EditorState& st) {
